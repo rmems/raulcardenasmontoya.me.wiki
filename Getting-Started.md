@@ -1,15 +1,16 @@
 # Getting Started
 
-How to run the portfolio locally. Everything below is taken from the repo's `README.md` and `package.json`.
+How to run the portfolio locally. Everything below is taken from the repo's `README.md`, `AGENTS.md`, `package.json`, and `.github/workflows/quality.yml` at `main` @ `63ce98c`.
 
 ## Requirements
 
-- Node.js `^20.19.0` or `>=22.12.0` (per `engines` in `package.json`).
+- Node.js `^20.19.0` or `>=22.12.0` (per `engines` in `package.json`). CI uses **22.12.0**.
+- For the full gate (below): Rust **1.98.1** with the `wasm32-unknown-unknown` target plus `rustfmt` and `clippy` (pinned in `crates/neuromorphic-adapter/rust-toolchain.toml`), `wasm-bindgen-cli` **0.2.126**, and a local Chrome/Chromium.
 
 ## Dev server
 
 ```bash
-npm install
+npm ci          # or npm install; the lockfile is committed
 npm run dev
 ```
 
@@ -17,42 +18,52 @@ Open the local URL Astro prints (normally `http://localhost:4321`).
 
 ## Useful scripts
 
-- `npm run dev` — start the Astro dev server
-- `npm run build` — production build (`output: 'static'`, site `https://shipoftheseus.dev` per `astro.config.mjs`)
-- `npm run preview` — preview the production build
-- `npm run lint` — eslint
-- `npm run typecheck` — `astro check`
-- `npm run test` — `node --test test/**/*.test.mjs`
-- `npm run validate` — full validation: tests, lint, typecheck, build, locked Rust/WASM adapter checks (`validate:rust`), and the WASM adapter/browser smoke checks
+| Script | What it does |
+| --- | --- |
+| `npm run dev` | Astro dev server |
+| `npm run build` | production build (`output: 'static'`, site `https://shipoftheseus.dev` per `astro.config.mjs`) |
+| `npm run preview` | preview the production build |
+| `npm run lint` | `eslint .` |
+| `npm run typecheck` | `astro check` |
+| `npm test` | `node --test test/**/*.test.mjs` |
+| `npm run test:coverage` | the same tests under `c8` |
+| `npm run test:coverage:rust` | `cargo +1.98.1 llvm-cov --all-targets --all-features --locked` on the adapter → `coverage/rust.lcov` |
+| `npm run coverage` | Rust coverage, then Node coverage (output in `coverage/`) |
+| `npm run validate:rust` | `cargo +1.98.1` fmt check, clippy (`-D warnings`), test, and `wasm32-unknown-unknown` check — clippy/test/check run twice, default features and `--all-features` — then `scripts/verify-browser-dependencies.mjs` |
+| `npm run test:wasm-adapter` | `scripts/verify-neuromorphic-wasm.mjs` (Node WASM smoke against the golden traces) |
+| `npm run test:wasm-browser` | `scripts/verify-neuromorphic-browser.mjs` (headless Chrome smoke) |
+| `npm run build:wasm-web` | rebuild **both** committed browser packages (`default` and `labs` profiles from `scripts/wasm-profiles.mjs`) |
+| `npm run test:wasm-web-pkg` | rebuild both profiles into a temp dir and fail on drift (`build-neuromorphic-web.mjs --check`) |
+| `npm run validate` | full gate: `test`, `lint`, `typecheck`, `build`, `validate:rust`, `test:wasm-adapter`, `test:wasm-web-pkg`, `test:wasm-browser` |
 
-## Full validation prerequisites
-
-`npm run validate` needs more than Node. Per the README:
-
-1. Install Rust **1.98.1** with the `wasm32-unknown-unknown` target.
-2. Install **wasm-bindgen-cli 0.2.126**.
-3. Have a local Chrome or Chromium executable available.
-4. Supply absolute executable paths for the browser smoke check:
+## Full validation
 
 ```bash
 WASM_BINDGEN_BIN="$(command -v wasm-bindgen)" BROWSER_BIN="$(command -v google-chrome)" npm run validate
 ```
 
-Pull requests provision these dependencies and run the same command in CI (`.github/workflows/quality.yml`); no deployment workflow is included.
+Both variables must be absolute executable paths. Install the bindgen CLI with `cargo install wasm-bindgen-cli --version 0.2.126 --locked`.
+
+Pull requests and pushes to `main` run the **Quality** workflow (`.github/workflows/quality.yml`), which provisions the same toolchain and runs `npm run validate`, followed by a `coverage report and uploads` job (Codecov + Qlty; see `docs/coverage-and-quality.md`). There is no deployment workflow.
+
+## Regenerating generated assets
+
+Never hand-edit these; the drift checks fail if they don't match the generators.
+
+- Browser WASM packages (`public/wasm/neuromorphic-adapter/`, `public/wasm/neuromorphic-adapter-labs/`): `WASM_BINDGEN_BIN="$(command -v wasm-bindgen)" npm run build:wasm-web`.
+- Golden replay traces, NIR example, and protocol fixtures: the `cargo test … -- --ignored --exact` commands listed in `crates/neuromorphic-adapter/README.md` (see [[Architecture]]).
 
 ## Editing content
 
-- Site identity, social URL placeholders, email placeholder, résumé path: `src/data/site.ts`
-- Project cards and work-page briefs: `src/data/projects.ts`
-- Markdown notes: `src/content/notes/`
-- Publishing checklist: `CONTENT.md` (e.g. set a public contact email, place résumé at `public/resume.pdf`)
-- Architecture docs: `docs/architecture/browser-runtime.md`, `docs/architecture/native-evidence.md`
-- Rust/WASM adapter crate: `crates/neuromorphic-adapter`
+- Site identity, profile links (GitHub, LinkedIn, Hugging Face are live), `email` (still `null`), and `resumePath` (still `null`): `src/data/site.ts`
+- Project cards and `/work/` briefs: `src/data/projects.ts`
+- Labs index entries: `src/data/labs.ts`
+- Markdown notes: `src/content/notes/` (collection defined in `src/content.config.ts`)
+- Recorded CUDA/FPGA evidence: `src/content/native-evidence/` (currently empty apart from its README)
+- Publishing checklist: `CONTENT.md` (set a public email, place a résumé at `public/resume.pdf`)
+- Architecture docs: `docs/architecture/browser-runtime.md` (ADR-0001), `docs/architecture/native-evidence.md` (ADR-0002), `docs/coverage-and-quality.md`
+- Agent guidance: `AGENTS.md`
 
 ## Deployment (only when explicitly approved)
 
-Cloudflare Pages with build command `npm run build`, build output directory `dist`, and Node.js 20.19+ or 22.12+. Point only `shipoftheseus.dev` (and optionally `www.shipoftheseus.dev`) at the Pages project. Do **not** touch `hooks.shipoftheseus.dev` — it is a separately active GitHub-webhook Cloudflare Tunnel endpoint, out of scope for this site. No domain or deployment configuration is committed; those are explicit release actions.
-
-## TBD
-
-- Nothing unresolved here — this page mirrors `README.md` and `package.json` as of the 2026-09-16 checkout. If the README changes, update this page to match.
+Cloudflare Pages with build command `npm run build`, build output directory `dist`, and Node.js 20.19+ or 22.12+. Point only `shipoftheseus.dev` (and optionally `www.shipoftheseus.dev`) at the Pages project. Do **not** touch `hooks.shipoftheseus.dev` — it is a separately active GitHub-webhook Cloudflare Tunnel endpoint, out of scope for this site. No domain, redirect, or deployment configuration is committed; those are explicit release actions.
