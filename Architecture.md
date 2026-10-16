@@ -1,6 +1,6 @@
 # Architecture
 
-Written from the code at `main` @ `5662668` (updated 2026-10-16 for #49 and #50). The authoritative design records live in the repo: `docs/architecture/browser-runtime.md` (ADR-0001), `docs/architecture/native-evidence.md` (ADR-0002), and `docs/architecture/performance-budgets.md`.
+Written from the code at `main` @ `300a53a` (updated 2026-10-16 for #49, #50, the homepage hero #51, and the pointer fix #52). The authoritative design records live in the repo: `docs/architecture/browser-runtime.md` (ADR-0001), `docs/architecture/native-evidence.md` (ADR-0002), and `docs/architecture/performance-budgets.md`.
 
 ## Shape of the site
 
@@ -91,6 +91,18 @@ Landed in `f3f9f63` (#49, GitHub #10 / RM-1646). `docs/architecture/performance-
 | 3 minimal | 1 | 0 | 20 fps | 1 Hz |
 
 It is presentation only. The 50 ms tick, input packets, WASM session, and spike-event buffer never adapt, and `test/performance-semantics.test.mjs` checks that snapshots and spike batches stay byte-identical under synthetic pressure and that no simulation module imports `adaptive-quality`. The same PR made the bridge read each wasm-bindgen getter once per snapshot and free the `WasmState` handle immediately; exported values are unchanged. Opt-in timing: `globalThis.__neuromorphicPerf` (`src/runtime/perf-probe.ts`) exists under `astro dev` or with `?neuromorphic-perf`.
+
+## Homepage hero (#51)
+
+Landed in `9249bc6` (#51, GitHub #13 / RM-1649). The live demo island is now the homepage hero. `src/pages/index.astro` keeps the copy (headline, introduction, calls to action) and passes it through the slots of `src/components/NeuromorphicDemo.astro`, which renders the island root, the mesh on a square plate beside the copy (`<figure class="hero-mesh" data-demo-viewport>`), and, below the first screen, a short explanation and the telemetry panel. The runtime underneath is unchanged: contract 5, the worker path, the `live-wasm` spike-event buffer, and adaptive quality. Layout lives in `src/styles/hero.css` (copy beside the plate on desktop, stacked at 900 px and 680 px; text never sits over the mesh).
+
+- **Static first, same network.** At build time the island draws the audited browser topology as plain SVG. `src/runtime/topology-layout.ts` holds the rules the three.js renderer also uses (ring layout, `CAMERA_EXTENT`, 16 px node markers, edge colours), so the first live frame lands on the drawing it replaces. No WASM runs at build time and the drawing has no membrane state or spikes. `test/hero-live-mesh.test.mjs` checks the drawing against the committed homepage package and `THREE.Color`.
+- **Viewport gating.** `enhance-demo.ts` now observes the island's `[data-demo-viewport]` targets (the mesh figure and the telemetry panel) instead of the whole island, and runs while either is on screen; islands without targets fall back to the root. `test/offscreen-pause.test.mjs` covers it.
+- **Provenance and crate trail.** The plate caption carries the execution-origin label. A crate trail `kinetic-signals → axon-encoder → neuromod → synaptic-wiring` links each layer to its pinned source: `kinetic-signals` 0.5.0 and `axon-encoder` 0.4.0 by git revision, `neuromod` 0.7.0 and `synaptic-wiring` 0.3.0 on crates.io. The pins live in `src/data/live-runtime.ts`, and `npm test` fails when they drift from `crates/neuromorphic-adapter/Cargo.toml` / `Cargo.lock`.
+- **Input.** Pointer and touch over the plate use the same `createPointerTelemetry(surface)` path. #52 (`300a53a`, RM-1644) fixed `kinetic-telemetry.ts` so a promoted queued packet carries its pointer id with it; before, a late touch cancel could drop a queued mouse packet and the mouse leaving was ignored.
+- **Layout check.** `scripts/verify-layout.mjs` (`npm run test:layout`, now the last step of `npm run validate`) loads every built page in headless Chrome at 320, 360, 375, 768, and 1024 px, at 100% and 200% text, in the site fonts and in a wide monospace fallback, and fails on any horizontal scroll. It also fails if the homepage requests `/wasm/neuromorphic-adapter-labs/`.
+
+`docs/architecture/performance-budgets.md` section 10 records the hero re-measure (one desktop, headless Chrome, 2026-10-09): first live frame 120.3 ms after navigation start, and a 235,253-byte brotli live-demo payload with the panel closed (241,781 opened), both inside budgets R10 and R9.
 
 ## Browser build profiles
 

@@ -1,6 +1,6 @@
 # Getting Started
 
-How to run the portfolio locally. Everything below is taken from the repo's `README.md`, `AGENTS.md`, `package.json`, and `.github/workflows/quality.yml` at `main` @ `5662668`.
+How to run the portfolio locally. Everything below is taken from the repo's `README.md`, `AGENTS.md`, `package.json`, and `.github/workflows/quality.yml` at `main` @ `300a53a`.
 
 ## Requirements
 
@@ -37,7 +37,8 @@ Open the local URL Astro prints (normally `http://localhost:4321`).
 | `npm run perf:stages` | release build of the adapter's `stage_bench` example: native per-stage and synthetic-scaling timings (manual, machine-dependent, never in CI) |
 | `npm run perf:boundary` | `scripts/perf/measure-node.mjs`: WASM to JS snapshot-transfer timing in Node against the committed package (manual) |
 | `npm run perf:browser` | `scripts/perf/measure-browser.mjs`: live-page, boundary, and render-stress measurements in Chrome (manual) |
-| `npm run validate` | full gate: `test`, `lint`, `typecheck`, `build`, `validate:rust`, `test:wasm-adapter`, `test:wasm-web-pkg`, `test:wasm-browser` |
+| `npm run test:layout` | `scripts/verify-layout.mjs`: serves `dist/` and loads every built page in headless Chrome at 320–1024 px with 100% and 200% text; fails on horizontal scroll or if the homepage requests the labs WASM package (needs a build and `BROWSER_BIN`) |
+| `npm run validate` | full gate: `test`, `lint`, `typecheck`, `build`, `validate:rust`, `test:wasm-adapter`, `test:wasm-web-pkg`, `test:wasm-browser`, `test:layout` |
 
 ## Full validation
 
