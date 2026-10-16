@@ -1,6 +1,6 @@
 # Getting Started
 
-How to run the portfolio locally. Everything below is taken from the repo's `README.md`, `AGENTS.md`, `package.json`, and `.github/workflows/quality.yml` at `main` @ `63ce98c`.
+How to run the portfolio locally. Everything below is taken from the repo's `README.md`, `AGENTS.md`, `package.json`, and `.github/workflows/quality.yml` at `main` @ `5662668`.
 
 ## Requirements
 
@@ -34,6 +34,9 @@ Open the local URL Astro prints (normally `http://localhost:4321`).
 | `npm run test:wasm-browser` | `scripts/verify-neuromorphic-browser.mjs` (headless Chrome smoke) |
 | `npm run build:wasm-web` | rebuild **both** committed browser packages (`default` and `labs` profiles from `scripts/wasm-profiles.mjs`) |
 | `npm run test:wasm-web-pkg` | rebuild both profiles into a temp dir and fail on drift (`build-neuromorphic-web.mjs --check`) |
+| `npm run perf:stages` | release build of the adapter's `stage_bench` example: native per-stage and synthetic-scaling timings (manual, machine-dependent, never in CI) |
+| `npm run perf:boundary` | `scripts/perf/measure-node.mjs`: WASM to JS snapshot-transfer timing in Node against the committed package (manual) |
+| `npm run perf:browser` | `scripts/perf/measure-browser.mjs`: live-page, boundary, and render-stress measurements in Chrome (manual) |
 | `npm run validate` | full gate: `test`, `lint`, `typecheck`, `build`, `validate:rust`, `test:wasm-adapter`, `test:wasm-web-pkg`, `test:wasm-browser` |
 
 ## Full validation
@@ -51,7 +54,7 @@ Pull requests and pushes to `main` run the **Quality** workflow (`.github/workfl
 Never hand-edit these; the drift checks fail if they don't match the generators.
 
 - Browser WASM packages (`public/wasm/neuromorphic-adapter/`, `public/wasm/neuromorphic-adapter-labs/`): `WASM_BINDGEN_BIN="$(command -v wasm-bindgen)" npm run build:wasm-web`.
-- Golden replay traces, NIR example, and protocol fixtures: the `cargo test … -- --ignored --exact` commands listed in `crates/neuromorphic-adapter/README.md` (see [[Architecture]]).
+- Golden replay traces, NIR example, protocol fixtures, and the `/labs/plasticity/` scripted session (`src/data/plasticity/scripted-session.v1.json`, from `tests/plasticity_session.rs`): the `cargo test … -- --ignored --exact` commands listed in `crates/neuromorphic-adapter/README.md` (see [[Architecture]]).
 
 ## Editing content
 
@@ -61,7 +64,7 @@ Never hand-edit these; the drift checks fail if they don't match the generators.
 - Markdown notes: `src/content/notes/` (collection defined in `src/content.config.ts`)
 - Recorded CUDA/FPGA evidence: `src/content/native-evidence/` (currently empty apart from its README)
 - Publishing checklist: `CONTENT.md` (set a public email, place a résumé at `public/resume.pdf`)
-- Architecture docs: `docs/architecture/browser-runtime.md` (ADR-0001), `docs/architecture/native-evidence.md` (ADR-0002), `docs/coverage-and-quality.md`
+- Architecture docs: `docs/architecture/browser-runtime.md` (ADR-0001), `docs/architecture/native-evidence.md` (ADR-0002), `docs/architecture/performance-budgets.md` (budgets, measurements, and how to reproduce them), `docs/coverage-and-quality.md`
 - Agent guidance: `AGENTS.md`
 
 ## Deployment (only when explicitly approved)

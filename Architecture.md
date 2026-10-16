@@ -1,6 +1,6 @@
 # Architecture
 
-Written from the code at `main` @ `63ce98c`. The authoritative design records live in the repo: `docs/architecture/browser-runtime.md` (ADR-0001) and `docs/architecture/native-evidence.md` (ADR-0002).
+Written from the code at `main` @ `5662668` (updated 2026-10-16 for #49 and #50). The authoritative design records live in the repo: `docs/architecture/browser-runtime.md` (ADR-0001), `docs/architecture/native-evidence.md` (ADR-0002), and `docs/architecture/performance-budgets.md`.
 
 ## Shape of the site
 
@@ -15,8 +15,9 @@ Written from the code at `main` @ `63ce98c`. The authoritative design records li
 | Live demo runtime | `src/runtime/` |
 | Native evidence ingest | `src/native-evidence/` |
 | Protocol viewer | `src/protocol/` |
-| Rust/WASM adapter | `crates/neuromorphic-adapter/src/{lib,encoder,kinetic,nir,protocol}.rs` |
+| Rust/WASM adapter | `crates/neuromorphic-adapter/src/{lib,encoder,kinetic,nir,protocol,plasticity}.rs` |
 | Build/verify scripts | `scripts/*.mjs` |
+| Manual performance harnesses (not in CI) | `scripts/perf/*.mjs`, `crates/neuromorphic-adapter/examples/stage_bench.rs` |
 | Tests | `test/*.test.mjs` (Node), `crates/neuromorphic-adapter/tests/*.rs` (Rust) |
 
 ## The adapter is an adapter
@@ -31,6 +32,8 @@ The crate composes pinned upstream crates and must not reimplement them (`Cargo.
 | Topology, routing, delays, topology digest | `synaptic-wiring =0.3.0` |
 | Wire version / recorded envelopes | `corpus-ipc =0.1.0` (`default-features = false`; no `zmq`, no `server`) |
 | NIR graph model (labs only) | `nir-rs =0.4.5` (`serde` only, never `hdf5`) |
+| Reward to neuromodulator mapping (labs only) | `limbic-critic =0.3.0` |
+| Training-step orchestration and frozen evaluation (labs only) | `plasticity-lab` (git `Limen-Neural/plasticity-lab` @ `c80fac2`, features `critic`, `wasm-js`). Pinned by revision because crates.io 0.2.1 still requires `neuromod ^0.6` |
 
 ### `WasmAdapter` contract
 
@@ -46,7 +49,7 @@ The homepage demo (worker and main-thread paths) uses contract 5 with the defaul
 
 ## Live demo pipeline (homepage)
 
-`src/components/NeuromorphicDemo.astro` renders the static diagram and status, then `enhanceNeuromorphicDemos` (`src/runtime/enhance-demo.ts`) wires the seams from `src/runtime/live-seams.ts`:
+`src/components/NeuromorphicDemo.astro` renders the static diagram, status, and the closed telemetry panel (`DemoTelemetry.astro`), then `enhanceNeuromorphicDemos` (`src/runtime/enhance-demo.ts`) wires the seams from `src/runtime/live-seams.ts`:
 
 ```mermaid
 flowchart LR
@@ -70,6 +73,25 @@ flowchart LR
 - **Execution-origin labels** (`src/components/ExecutionOrigin.astro`): `LIVE · Rust/WASM` only once the adapter-backed runtime is running; otherwise `STATIC · diagram` / `UNAVAILABLE · Rust/WASM`.
 - **Dev inspection:** under `astro dev`, `globalThis.__neuromorphicTelemetry.latest()` / `.trace()` expose the active source, encoder, features, and a replayable recording.
 
+### Live telemetry panel
+
+Landed on `main` in squash commit `f3f9f63` (#49); the repo tracks it as GitHub #9 / RM-1652. A collapsible `<details>` panel under the demo, closed by default, shows a spike raster, a neuron inspector, and the active input and encoder state. Its code (`src/runtime/demo-telemetry.ts` for logic, `src/runtime/telemetry-view.ts` for DOM) loads only when a reader first opens it; `src/runtime/telemetry-entry.ts` is the small always-loaded registry and lazy binder. It only reads what the runtime already exports: `live-seams.ts` registers each island's `live-wasm` spike buffer, a read-only channel, and the input source, and nothing is computed for display. A selected neuron shows its `NeuronId`, membrane potential, spikes, and its real canonical edges with weights, delays, and polarity; contract 5 exports no threshold or neuron parameters, so none are shown. Sampling fills a fixed ring (`DEFAULT_RASTER_STEPS` = 120 steps) and DOM flushes are throttled to 4 Hz by default (1 Hz under reduced motion). A closed panel holds no subscription, timer, or observer. Under `astro dev`, `globalThis.__neuromorphicTelemetryPanel` exposes `inspect()`, `setCadenceHz(hz)`, and `setEnabled(enabled)`.
+
+### Performance budgets and adaptive quality
+
+Landed in `f3f9f63` (#49, GitHub #10 / RM-1646). `docs/architecture/performance-budgets.md` lists simulation budgets S1-S9 and rendering budgets R1-R10, the measured numbers with their machine and browser context (recorded 2026-10-09 on one desktop), a buffer audit, and the commands to reproduce them. Low-end devices, other browsers, and GPU time are listed there as not measured.
+
+`src/runtime/adaptive-quality.ts` keeps one controller per island, created in `live-seams.ts` and handed only to the renderer seam. It judges 1 s windows of frame intervals and draw time and steps between four levels with hysteresis:
+
+| Level | DPR cap | Pulses drawn | Frame cap | Telemetry ceiling |
+| --- | --- | --- | --- | --- |
+| 0 full | 2 | all buffered | none | every step (20 Hz) |
+| 1 balanced | 1.5 | 256 | none | 10 Hz |
+| 2 reduced | 1 | 96 | 30 fps | 2 Hz |
+| 3 minimal | 1 | 0 | 20 fps | 1 Hz |
+
+It is presentation only. The 50 ms tick, input packets, WASM session, and spike-event buffer never adapt, and `test/performance-semantics.test.mjs` checks that snapshots and spike batches stay byte-identical under synthetic pressure and that no simulation module imports `adaptive-quality`. The same PR made the bridge read each wasm-bindgen getter once per snapshot and free the `WasmState` handle immediately; exported values are unchanged. Opt-in timing: `globalThis.__neuromorphicPerf` (`src/runtime/perf-probe.ts`) exists under `astro dev` or with `?neuromorphic-perf`.
+
 ## Browser build profiles
 
 `scripts/wasm-profiles.mjs` defines two profiles of the same crate:
@@ -77,13 +99,36 @@ flowchart LR
 | Profile | Cargo features | Output | Loaded by |
 | --- | --- | --- | --- |
 | `default` | none | `public/wasm/neuromorphic-adapter/` | homepage demo (`src/runtime/wasm-session.ts`) |
-| `labs` | `nir`, `protocol` | `public/wasm/neuromorphic-adapter-labs/` | `/labs/nir/` (`src/runtime/nir-inspection.ts`) and `/protocol/` (`src/protocol/provenance.ts`) |
+| `labs` | `nir`, `protocol`, `plasticity` | `public/wasm/neuromorphic-adapter-labs/` | `/labs/nir/` (`src/runtime/nir-inspection.ts`), `/protocol/` (`src/protocol/provenance.ts`), and `/labs/plasticity/` (`src/runtime/plasticity-lab.ts`) |
 
-`scripts/build-neuromorphic-web.mjs` builds every profile into its own cargo target dir (`target/`, `target/labs/`); `--check` rebuilds into a temp dir and fails on drift. `scripts/verify-browser-dependencies.mjs` enforces, per profile, that no native transport/IPC/HDF5/`-sys`/C-toolchain crate enters the wasm32 graph, that `nir-rs` is present only in `labs`, and that the `default` build enables no labs feature and has no direct `nir-rs`/`serde`/`serde_json`/`sha2` dependency.
+`scripts/build-neuromorphic-web.mjs` builds every profile into its own cargo target dir (`target/`, `target/labs/`); `--check` rebuilds into a temp dir and fails on drift. `scripts/verify-browser-dependencies.mjs` enforces, per profile, that no native transport/IPC/HDF5/`-sys`/C-toolchain crate enters the wasm32 graph, that `nir-rs`, `plasticity-lab`, and `limbic-critic` are present only in `labs`, that `plasticity-lab` enables no features beyond `critic` and `wasm-js`, and that the `default` build enables no labs feature and has no direct `nir-rs`/`serde`/`serde_json`/`sha2`/`plasticity-lab`/`limbic-critic` dependency.
 
 ## Labs: NIR network inspection (`/labs/nir/`)
 
 Listed in `src/data/labs.ts`. `src/nir.rs` (feature `nir`) exports `WasmNirInspection`, which parses a versioned `shipoftheseus.nir-graph` envelope with `nir-rs` and returns a read-only projection. The page renders the committed projection (`src/data/nir/lif-readout-example.v1.inspection.json`) as a static SVG plus parameter tables, and enhancement loads the labs package. The bundled graph `public/nir/lif-readout-example.v1.json` (input → affine → LIF → linear → LI → output) is a **hand-authored example** with illustrative constants — structure only, nothing is simulated. Origin label: `IMPORTED · NIR structure`. Both files are generated by `tests/nir_example.rs`.
+
+## Labs: reward-modulated learning (`/labs/plasticity/`)
+
+Landed in `5662668` (#50, GitHub #17 / RM-1654) and listed in `src/data/labs.ts`. `crates/neuromorphic-adapter/src/plasticity.rs` (feature `plasticity`, labs package only) exports `WasmPlasticityLab` with `create(seed)`, `step(stimulus, event)`, `newEpisode()`, `probe()`, and typed-array getters. The homepage never loads this package.
+
+```mermaid
+flowchart LR
+  B["Reward / Penalty button<br/>(one-slot queue, plasticity-lab.ts)"] --> O["LabObservation<br/>(limbic_critic::Environment)"]
+  O --> C["limbic-critic<br/>SimpleCritic::try_assess"]
+  C -->|"ModulatorVector"| BR["plasticity-lab<br/>bridge::to_neuromodulators"]
+  BR -->|"NeuroModulators"| T["PlasticityTrainer::<br/>train_step_with_modulators_and_rng"]
+  S["Pattern A (ch 0-1) or B (ch 2-3)<br/>amplitude 0.8"] --> T
+  T --> N["neuromod SpikingNetwork::step_with_rng<br/>2 LIF, 4 channels: traces, R-STDP, L1 renormalization"]
+  N --> V["Static-first view: weights, traces,<br/>spike raster, modulator history"]
+  N -.->|"copy + reset"| P["probe: run_eval_with_rng<br/>(frozen, separate seed)"]
+```
+
+- **Network.** `SpikingNetwork::with_dimensions(2, 0, 4)`: two LIF neurons, four input channels. Constants in `plasticity.rs`: initial weight 0.5 (2.0 L1 budget / 4), threshold 0.12, `tau_eligibility` 100, `reward_lr` 8, training amplitude 0.8, probe amplitude 0.15. The repo says these are hand-picked for a visible demo, not tuned.
+- **What learns.** A reward reports objective +1; a penalty reports objective -1 and stress 1. `SimpleCritic` turns a positive objective into dopamine and stress into norepinephrine. `neuromod` converts eligibility traces into weight changes only when dopamine is positive, so a penalty withholds reinforcement and never weakens a synapse. Both neurons start identical and get the same input, so the lab shows credit assigned to input channels, not competition between neurons.
+- **Not used.** `TDCritic`, `plasticity-lab`'s scalar `RewardMapping` and `run_session*` batch APIs, an encoder, `synaptic-wiring`, or checkpointing. `limbic-critic` here is a reward-shaping map, not an actor-critic.
+- **Determinism.** A session is a pure function of its `u64` seed and ordered inputs. The golden `src/data/plasticity/scripted-session.v1.json` (seed 17, four six-step episodes) is generated by `tests/plasticity_session.rs` (`required-features = ["plasticity"]`), replayed under Node by `test/plasticity-lab.test.mjs`, and replayed in the browser by "Run scripted session", which sets `data-plasticity-golden="match"` only if every value is identical. `.gitattributes` keeps it LF.
+- **Static first.** Without JavaScript or WASM the page renders the golden session at build time. Run steps at 4 Hz (1 Hz under reduced motion), never auto-starts, pauses off-screen or in a hidden tab, and frees the WASM session on `pagehide` / `astro:before-swap`. Origin label: `LIVE · Rust/WASM` once the labs package loads, `UNAVAILABLE · Rust/WASM` otherwise.
+- **Size.** Per `browser-runtime.md`, adding `plasticity` grew the labs `.wasm` from 966,603 B to 984,118 B (+17,515 B; +7,611 B gzip).
 
 ## Recorded `corpus-ipc` protocol viewer (`/protocol/`)
 
