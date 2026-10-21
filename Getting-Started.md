@@ -21,7 +21,7 @@ Open the local URL Astro prints (normally `http://localhost:4321`).
 | Script | What it does |
 | --- | --- |
 | `npm run dev` | Astro dev server |
-| `npm run build` | production build (`output: 'static'`, site `https://shipoftheseus.dev` per `astro.config.mjs`) |
+| `npm run build` | production build (`output: 'static'`, site `https://raulcardenasmontoya.dev` per `astro.config.mjs`) |
 | `npm run preview` | preview the production build |
 | `npm run lint` | `eslint .` |
 | `npm run typecheck` | `astro check` |
@@ -48,7 +48,7 @@ WASM_BINDGEN_BIN="$(command -v wasm-bindgen)" BROWSER_BIN="$(command -v google-c
 
 Both variables must be absolute executable paths. Install the bindgen CLI with `cargo install wasm-bindgen-cli --version 0.2.126 --locked`.
 
-Pull requests and pushes to `main` run the **Quality** workflow (`.github/workflows/quality.yml`), which provisions the same toolchain and runs `npm run validate`, followed by a `coverage report and uploads` job (Codecov + Qlty; see `docs/coverage-and-quality.md`). There is no deployment workflow.
+Pull requests and pushes to `main` run the **Quality** workflow (`.github/workflows/quality.yml`), which provisions the same toolchain and runs `npm run validate`, followed by a `coverage report and uploads` job (Codecov + Qlty; see `docs/coverage-and-quality.md`). Pushes to `main` also run the **Deploy** workflow (see below).
 
 ## Regenerating generated assets
 
@@ -68,6 +68,10 @@ Never hand-edit these; the drift checks fail if they don't match the generators.
 - Architecture docs: `docs/architecture/browser-runtime.md` (ADR-0001), `docs/architecture/native-evidence.md` (ADR-0002), `docs/architecture/performance-budgets.md` (budgets, measurements, and how to reproduce them), `docs/coverage-and-quality.md`
 - Agent guidance: `AGENTS.md`
 
-## Deployment (only when explicitly approved)
+## Deployment (GitHub Pages)
 
-Cloudflare Pages with build command `npm run build`, build output directory `dist`, and Node.js 20.19+ or 22.12+. Point only `shipoftheseus.dev` (and optionally `www.shipoftheseus.dev`) at the Pages project. Do **not** touch `hooks.shipoftheseus.dev` — it is a separately active GitHub-webhook Cloudflare Tunnel endpoint, out of scope for this site. No domain, redirect, or deployment configuration is committed; those are explicit release actions.
+Since #63 (`b264565`, RM-2264), `.github/workflows/deploy.yml` runs on every push to `main` (and on manual dispatch, which deploys only from `main`). Its `build` job provisions the same toolchain as Quality (Rust 1.99.0 with `wasm32-unknown-unknown`, Node 22.12.0, `wasm-bindgen-cli` 0.2.126, stable Chrome), runs `npm ci --ignore-scripts`, `npm run validate`, and `npm run build`, then uploads `dist` with `actions/upload-pages-artifact`. The `deploy` job publishes it with `actions/deploy-pages` (`pages: write`, `id-token: write`, `github-pages` environment; concurrency group `pages`). `npm run build` alone needs only Node 20.19+ or 22.12+, because the browser WASM packages are committed under `public/wasm/`.
+
+`public/CNAME` contains `raulcardenasmontoya.dev`, and since #65 (`4f86fad`, RM-2265) `astro.config.mjs` sets `site: 'https://raulcardenasmontoya.dev'`. One-time repository settings (from `README.md`): Settings → Pages → Source **GitHub Actions**; Custom domain `raulcardenasmontoya.dev` (saving it there is required, since `public/CNAME` alone does not set it for Actions publishing); turn on **Enforce HTTPS** once DNS resolves and the certificate is issued.
+
+Per `CONTENT.md`, DNS lives at Namecheap; `shipoftheseus.dev` stays on Cloudflare and may 301 to the new domain from the apex and `www` only. Do **not** touch `hooks.shipoftheseus.dev`: it is the active GitHub-webhook Cloudflare Tunnel endpoint and is out of scope for this site.

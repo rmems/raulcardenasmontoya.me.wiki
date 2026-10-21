@@ -4,7 +4,7 @@ Written from the code at `main` @ `300a53a` (updated 2026-10-16 for #49, #50, th
 
 ## Shape of the site
 
-- **Astro, static output.** `astro.config.mjs` sets `site: 'https://shipoftheseus.dev'` and `output: 'static'`. Every page renders useful static HTML first; interactive surfaces are progressive-enhancement islands loaded from `<script>` blocks (no framework hydration).
+- **Astro, static output.** `astro.config.mjs` sets `site: 'https://raulcardenasmontoya.dev'` (canonical domain since #65, `4f86fad`) and `output: 'static'`. Every page renders useful static HTML first; interactive surfaces are progressive-enhancement islands loaded from `<script>` blocks (no framework hydration).
 - **Three.js + WebGL** is the only renderer (`three` is the only runtime dependency, loaded lazily by `src/runtime/topology-renderer.ts`). WebGPU is not used.
 - **One Rust crate, two browser packages.** `crates/neuromorphic-adapter` (edition 2024, `rust-version` 1.99.0, `cdylib` + `rlib`) is compiled to `wasm32-unknown-unknown` and bound with `wasm-bindgen` 0.2.126. The generated packages are committed under `public/wasm/`.
 
@@ -157,5 +157,15 @@ Linked from `/evidence/`. `src/protocol.rs` (feature `protocol`) exposes `inspec
 
 1. `validate` — Rust 1.99.0 + `wasm32-unknown-unknown`, Node 22.12.0, locked adapter fmt/clippy/test/wasm32 check, browser dependency policy, `wasm-bindgen-cli 0.2.126`, stable Chrome, `npm ci --ignore-scripts`, then `npm run validate`.
 2. `coverage report and uploads` — after a green `validate` (same-repo PRs and pushes only): `cargo llvm-cov --all-targets --all-features --locked` → `coverage/rust.lcov`, `npm run test:coverage` → `coverage/lcov.info`, artifact `coverage-lcov`, then Codecov and Qlty uploads (token or OIDC).
+
+`.github/workflows/deploy.yml` (**Deploy**, #63 `b264565`, on pushes to `main` and manual dispatch; deploys only from `main`): the `build` job repeats the Quality toolchain and `npm run validate`, runs `npm run build`, and uploads `dist` as the Pages artifact; the `deploy` job publishes it with `actions/deploy-pages` to the `github-pages` environment. `public/CNAME` pins `raulcardenasmontoya.dev`.
+
+```mermaid
+flowchart LR
+  push["push to main"] --> build["build: npm ci, npm run validate, npm run build"]
+  build --> artifact["upload-pages-artifact (dist)"]
+  artifact --> deploy["deploy: actions/deploy-pages"]
+  deploy --> site["GitHub Pages: raulcardenasmontoya.dev"]
+```
 
 Also in the repo: `.coderabbit.yaml`, `.qlty/qlty.toml`, `.github/codecov.yml`, `.sonarcloud.properties` (`sonar.exclusions=public/wasm/**`), `.c8rc.json`, `.cursor/environment.json`, and `.agents/setup` (orb bootstrap script).
