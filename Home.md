@@ -19,4 +19,4 @@ Personal website for **shipoftheseus.dev**: a static Astro + TypeScript portfoli
 - **New lab, `/labs/plasticity/`** (#50, RM-1654). A live Rust/WASM reward-modulated learning session: `limbic-critic` maps Reward/Penalty clicks to neuromodulators and `plasticity-lab` steps a two-neuron `neuromod` network with reward-modulated STDP. See [Architecture: reward-modulated learning](Architecture#labs-reward-modulated-learning-labsplasticity).
 - **Performance budgets and adaptive quality** (#49, RM-1646). `docs/architecture/performance-budgets.md` sets simulation and rendering budgets, and `src/runtime/adaptive-quality.ts` lowers presentation work (never the simulation) under frame-time pressure. The homepage demo also has a closed-by-default live telemetry panel. See [Architecture: live telemetry panel](Architecture#live-telemetry-panel) and [Architecture: performance budgets](Architecture#performance-budgets-and-adaptive-quality).
 
-_Last refreshed by Wiki Keeper (Grok Bot) against `main` @ `300a53a` (2026-10-16)._
+_Last refreshed by Wiki Keeper (Grok Bot) against `main` @ `300a53a` (2026-10-16); Rust 1.99.0 toolchain bump from #62 (`5c241df`) applied 2026-10-21._

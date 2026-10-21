@@ -1,11 +1,11 @@
 # Getting Started
 
-How to run the portfolio locally. Everything below is taken from the repo's `README.md`, `AGENTS.md`, `package.json`, and `.github/workflows/quality.yml` at `main` @ `300a53a`.
+How to run the portfolio locally. Everything below is taken from the repo's `README.md`, `AGENTS.md`, `package.json`, and `.github/workflows/quality.yml` at `main` @ `300a53a` (toolchain updated for #62 @ `5c241df`).
 
 ## Requirements
 
 - Node.js `^20.19.0` or `>=22.12.0` (per `engines` in `package.json`). CI uses **22.12.0**.
-- For the full gate (below): Rust **1.98.1** with the `wasm32-unknown-unknown` target plus `rustfmt` and `clippy` (pinned in `crates/neuromorphic-adapter/rust-toolchain.toml`), `wasm-bindgen-cli` **0.2.126**, and a local Chrome/Chromium.
+- For the full gate (below): Rust **1.99.0** with the `wasm32-unknown-unknown` target plus `rustfmt` and `clippy` (pinned in `crates/neuromorphic-adapter/rust-toolchain.toml`), `wasm-bindgen-cli` **0.2.126**, and a local Chrome/Chromium.
 
 ## Dev server
 
@@ -27,9 +27,9 @@ Open the local URL Astro prints (normally `http://localhost:4321`).
 | `npm run typecheck` | `astro check` |
 | `npm test` | `node --test test/**/*.test.mjs` |
 | `npm run test:coverage` | the same tests under `c8` |
-| `npm run test:coverage:rust` | `cargo +1.98.1 llvm-cov --all-targets --all-features --locked` on the adapter → `coverage/rust.lcov` |
+| `npm run test:coverage:rust` | `cargo +1.99.0 llvm-cov --all-targets --all-features --locked` on the adapter → `coverage/rust.lcov` |
 | `npm run coverage` | Rust coverage, then Node coverage (output in `coverage/`) |
-| `npm run validate:rust` | `cargo +1.98.1` fmt check, clippy (`-D warnings`), test, and `wasm32-unknown-unknown` check — clippy/test/check run twice, default features and `--all-features` — then `scripts/verify-browser-dependencies.mjs` |
+| `npm run validate:rust` | `cargo +1.99.0` fmt check, clippy (`-D warnings`), test, and `wasm32-unknown-unknown` check — clippy/test/check run twice, default features and `--all-features` — then `scripts/verify-browser-dependencies.mjs` |
 | `npm run test:wasm-adapter` | `scripts/verify-neuromorphic-wasm.mjs` (Node WASM smoke against the golden traces) |
 | `npm run test:wasm-browser` | `scripts/verify-neuromorphic-browser.mjs` (headless Chrome smoke) |
 | `npm run build:wasm-web` | rebuild **both** committed browser packages (`default` and `labs` profiles from `scripts/wasm-profiles.mjs`) |
