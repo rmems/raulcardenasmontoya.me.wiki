@@ -21,7 +21,7 @@ Open the local URL Astro prints (normally `http://localhost:4321`).
 | Script | What it does |
 | --- | --- |
 | `npm run dev` | Astro dev server |
-| `npm run build` | production build (`output: 'static'`, site `https://raulcardenasmontoya.dev` per `astro.config.mjs`) |
+| `npm run build` | production build (`output: 'static'`, site `https://raulcardenasmontoya.me` per `astro.config.mjs`, plus `sitemap-index.xml` from `@astrojs/sitemap`) |
 | `npm run preview` | preview the production build |
 | `npm run lint` | `eslint .` |
 | `npm run typecheck` | `astro check` |
@@ -59,12 +59,13 @@ Never hand-edit these; the drift checks fail if they don't match the generators.
 
 ## Editing content
 
-- Site identity, profile links (GitHub, LinkedIn, Hugging Face are live), `email` (still `null`), and `resumePath` (still `null`): `src/data/site.ts`
+- Site identity (title **AI Engineer**), profile links (GitHub, LinkedIn, Hugging Face, X, crates.io, Cursor, Instagram, Threads), public `email`, and `resumePath` (`/resume.pdf`): `src/data/site.ts` (#66)
+- Social card: edit and rerun `node scripts/build-social-card.mjs` (#64)
 - Project cards and `/work/` briefs: `src/data/projects.ts`
 - Labs index entries: `src/data/labs.ts`
 - Markdown notes: `src/content/notes/` (collection defined in `src/content.config.ts`)
 - Recorded CUDA/FPGA evidence: `src/content/native-evidence/` (currently empty apart from its README)
-- Publishing checklist: `CONTENT.md` (set a public email, place a résumé at `public/resume.pdf`)
+- Publishing notes and domain policy: `CONTENT.md`
 - Architecture docs: `docs/architecture/browser-runtime.md` (ADR-0001), `docs/architecture/native-evidence.md` (ADR-0002), `docs/architecture/performance-budgets.md` (budgets, measurements, and how to reproduce them), `docs/coverage-and-quality.md`
 - Agent guidance: `AGENTS.md`
 
@@ -72,6 +73,6 @@ Never hand-edit these; the drift checks fail if they don't match the generators.
 
 Since #63 (`b264565`, RM-2264), `.github/workflows/deploy.yml` runs on every push to `main` (and on manual dispatch, which deploys only from `main`). Its `build` job provisions the same toolchain as Quality (Rust 1.99.0 with `wasm32-unknown-unknown`, Node 22.12.0, `wasm-bindgen-cli` 0.2.126, stable Chrome), runs `npm ci --ignore-scripts`, `npm run validate`, and `npm run build`, then uploads `dist` with `actions/upload-pages-artifact`. The `deploy` job publishes it with `actions/deploy-pages` (`pages: write`, `id-token: write`, `github-pages` environment; concurrency group `pages`). `npm run build` alone needs only Node 20.19+ or 22.12+, because the browser WASM packages are committed under `public/wasm/`.
 
-`public/CNAME` contains `raulcardenasmontoya.dev`, and since #65 (`4f86fad`, RM-2265) `astro.config.mjs` sets `site: 'https://raulcardenasmontoya.dev'`. One-time repository settings (from `README.md`): Settings → Pages → Source **GitHub Actions**; Custom domain `raulcardenasmontoya.dev` (saving it there is required, since `public/CNAME` alone does not set it for Actions publishing); turn on **Enforce HTTPS** once DNS resolves and the certificate is issued.
+`public/CNAME` contains `raulcardenasmontoya.me`, and since #69 (`8cbf420`) `astro.config.mjs` sets `site: 'https://raulcardenasmontoya.me'` (#65 had briefly used the unregistered `.dev`). One-time repository settings (from `README.md`): Settings → Pages → Source **GitHub Actions**; Custom domain `raulcardenasmontoya.me` (saving it there is required, since `public/CNAME` alone does not set it for Actions publishing); turn on **Enforce HTTPS** once DNS resolves and the certificate is issued.
 
-Per `CONTENT.md`, DNS lives at Namecheap; `shipoftheseus.dev` stays on Cloudflare and may 301 to the new domain from the apex and `www` only. Do **not** touch `hooks.shipoftheseus.dev`: it is the active GitHub-webhook Cloudflare Tunnel endpoint and is out of scope for this site.
+Per `CONTENT.md`, the registrar and DNS are Namecheap; `shipoftheseus.dev` stays on Cloudflare and may 301 to the new domain from the apex and `www` only. Do **not** touch `hooks.shipoftheseus.dev`: it is the active GitHub-webhook Cloudflare Tunnel endpoint and is out of scope for this site.

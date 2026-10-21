@@ -1,10 +1,10 @@
 # Architecture
 
-Written from the code at `main` @ `300a53a` (updated 2026-10-16 for #49, #50, the homepage hero #51, and the pointer fix #52; toolchain facts updated 2026-10-21 for #62 @ `5c241df`). The authoritative design records live in the repo: `docs/architecture/browser-runtime.md` (ADR-0001), `docs/architecture/native-evidence.md` (ADR-0002), and `docs/architecture/performance-budgets.md`.
+Written from the code at `main` @ `300a53a` (updated 2026-10-16 for #49, #50, the homepage hero #51, and the pointer fix #52; toolchain facts updated 2026-10-21 for #62 @ `5c241df`; deploy, domain, and metadata updated 2026-10-21 through #69 @ `8cbf420`). The authoritative design records live in the repo: `docs/architecture/browser-runtime.md` (ADR-0001), `docs/architecture/native-evidence.md` (ADR-0002), and `docs/architecture/performance-budgets.md`.
 
 ## Shape of the site
 
-- **Astro, static output.** `astro.config.mjs` sets `site: 'https://raulcardenasmontoya.dev'` (canonical domain since #65, `4f86fad`) and `output: 'static'`. Every page renders useful static HTML first; interactive surfaces are progressive-enhancement islands loaded from `<script>` blocks (no framework hydration).
+- **Astro, static output.** `astro.config.mjs` sets `site: 'https://raulcardenasmontoya.me'` (canonical domain since #69, `8cbf420`) and `integrations: [sitemap()]` (#64) and `output: 'static'`. Every page renders useful static HTML first; interactive surfaces are progressive-enhancement islands loaded from `<script>` blocks (no framework hydration).
 - **Three.js + WebGL** is the only renderer (`three` is the only runtime dependency, loaded lazily by `src/runtime/topology-renderer.ts`). WebGPU is not used.
 - **One Rust crate, two browser packages.** `crates/neuromorphic-adapter` (edition 2024, `rust-version` 1.99.0, `cdylib` + `rlib`) is compiled to `wasm32-unknown-unknown` and bound with `wasm-bindgen` 0.2.126. The generated packages are committed under `public/wasm/`.
 
@@ -147,6 +147,12 @@ flowchart LR
 
 Linked from `/evidence/`. `src/protocol.rs` (feature `protocol`) exposes `inspectProtocolFixture(bytes, sha256, variant)`: 64 KiB pre-parse limit, SHA-256 over the exact bytes against the out-of-band `manifest.json`, `WireEnvelope::<IpcMessage>::decode_json`, `Validate::validate()`, and a declared-vs-decoded kind check — each failure maps to a stable reason code. Fixtures in `public/protocol/fixtures/v1/` (one `Stimuli`, one `Spikes`, one `EligibilityTraces` envelope) are **derived** from a deterministic replay of the contract-5 golden, not captured; `tests/protocol_fixtures.rs` generates and drift-checks them. The page renders bytes, digests, and provenance at build time; enhancement adds the decoded view. Origin label: `RECORDED · corpus-ipc wire v1`.
 
+## Metadata, sitemap, and social card
+
+`src/layouts/BaseLayout.astro` builds every page head from `src/data/site.ts` (#66, `78388a0`). Titles are name-first (`Raul Cardenas Montoya — AI Engineer · <page>`), the meta, Open Graph, and Twitter descriptions are prefixed with the name and title when a page's description doesn't already start with the name, and a schema.org `Person` JSON-LD block carries `name`, `jobTitle`, `url`, `description`, `sameAs` (every link in `site.social`), and `email` when set. Canonical and `og:url` come from `Astro.site`.
+
+`@astrojs/sitemap` writes `sitemap-index.xml` at build time, and `public/robots.txt` points to it (#64, `59e3be0`). `og:image` is `public/assets/social-card.png` (1200x630), which `node scripts/build-social-card.mjs` regenerates from `public/assets/raul-cardenas-montoya.jpg` over `scripts/assets/social-card-backdrop.png`. `test/site-contract.test.mjs` asserts the sitemap wiring, the robots line, the card dimensions, and the domain.
+
 ## Native evidence (`/evidence/`)
 
 `src/native-evidence/` (parse, load, catalog, view) ingests `src/content/native-evidence/**/*.json` at build time as `shipoftheseus.native-evidence` schema version 1, fail-closed (invalid JSON, missing provenance, unsupported version, synthetic records, catalog limits, symlinks → build failure). The catalog is empty today, which is the intended state until a measured capture exists. CUDA/FPGA code never enters the browser bundle. Origin label: `RECORDED · CUDA/FPGA`.
@@ -158,14 +164,14 @@ Linked from `/evidence/`. `src/protocol.rs` (feature `protocol`) exposes `inspec
 1. `validate` — Rust 1.99.0 + `wasm32-unknown-unknown`, Node 22.12.0, locked adapter fmt/clippy/test/wasm32 check, browser dependency policy, `wasm-bindgen-cli 0.2.126`, stable Chrome, `npm ci --ignore-scripts`, then `npm run validate`.
 2. `coverage report and uploads` — after a green `validate` (same-repo PRs and pushes only): `cargo llvm-cov --all-targets --all-features --locked` → `coverage/rust.lcov`, `npm run test:coverage` → `coverage/lcov.info`, artifact `coverage-lcov`, then Codecov and Qlty uploads (token or OIDC).
 
-`.github/workflows/deploy.yml` (**Deploy**, #63 `b264565`, on pushes to `main` and manual dispatch; deploys only from `main`): the `build` job repeats the Quality toolchain and `npm run validate`, runs `npm run build`, and uploads `dist` as the Pages artifact; the `deploy` job publishes it with `actions/deploy-pages` to the `github-pages` environment. `public/CNAME` pins `raulcardenasmontoya.dev`.
+`.github/workflows/deploy.yml` (**Deploy**, #63 `b264565`, on pushes to `main` and manual dispatch; deploys only from `main`): the `build` job repeats the Quality toolchain and `npm run validate`, runs `npm run build`, and uploads `dist` as the Pages artifact; the `deploy` job publishes it with `actions/deploy-pages` to the `github-pages` environment. `public/CNAME` pins `raulcardenasmontoya.me`.
 
 ```mermaid
 flowchart LR
   push["push to main"] --> build["build: npm ci, npm run validate, npm run build"]
   build --> artifact["upload-pages-artifact (dist)"]
   artifact --> deploy["deploy: actions/deploy-pages"]
-  deploy --> site["GitHub Pages: raulcardenasmontoya.dev"]
+  deploy --> site["GitHub Pages: raulcardenasmontoya.me"]
 ```
 
 Also in the repo: `.coderabbit.yaml`, `.qlty/qlty.toml`, `.github/codecov.yml`, `.sonarcloud.properties` (`sonar.exclusions=public/wasm/**`), `.c8rc.json`, `.cursor/environment.json`, and `.agents/setup` (orb bootstrap script).

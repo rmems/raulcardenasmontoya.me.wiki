@@ -2,7 +2,7 @@
 
 # raulcardenasmontoya.dev — Wiki
 
-Personal website for **raulcardenasmontoya.dev** (repo `rmems/raulcardenasmontoya.dev`, formerly `shipoftheseus.dev`): a static Astro + TypeScript portfolio for AI/ML systems engineering (`package.json` name `shipoftheseus-dev`, version `0.1.0`). It ships live, deterministic Rust/WASM neuromorphic demos backed by the in-repo crate `crates/neuromorphic-adapter`. It deploys to GitHub Pages at `raulcardenasmontoya.dev` from `main` through the **Deploy** workflow (`.github/workflows/deploy.yml`, #63), and `astro.config.mjs` sets `site` to that canonical domain (#65). See [Getting Started: deployment](Getting-Started#deployment-github-pages).
+Personal website for **raulcardenasmontoya.me** (repo `rmems/raulcardenasmontoya.dev`, formerly `shipoftheseus.dev`; the repo name keeps `.dev`, but the registered domain is `.me`): a static Astro + TypeScript portfolio for AI/ML systems engineering (`package.json` name `shipoftheseus-dev`, version `0.1.0`). It ships live, deterministic Rust/WASM neuromorphic demos backed by the in-repo crate `crates/neuromorphic-adapter`. It deploys to GitHub Pages at `raulcardenasmontoya.me` from `main` through the **Deploy** workflow (`.github/workflows/deploy.yml`, #63), and `astro.config.mjs` sets `site` to that canonical domain (#69). See [Getting Started: deployment](Getting-Started#deployment-github-pages).
 
 ## Pages
 
@@ -11,12 +11,14 @@ Personal website for **raulcardenasmontoya.dev** (repo `rmems/raulcardenasmontoy
 
 ## Routes at a glance
 
-`src/pages/`: `/` (homepage, with the live demo as its hero), `/work/`, `/projects/`, `/evidence/`, `/labs/`, `/labs/nir/`, `/labs/plasticity/`, `/protocol/`, `/about/`, `/notes/` (+ `/notes/<slug>/`), `/resume/`, `/contact/`, and `404`. Header navigation comes from `src/data/site.ts`: Work, Evidence, Labs, About, Notes, Résumé (only when `resumePath` is set; it is `null` today), Contact.
+`src/pages/`: `/` (homepage, with the live demo as its hero), `/work/`, `/projects/`, `/evidence/`, `/labs/`, `/labs/nir/`, `/labs/plasticity/`, `/protocol/`, `/about/`, `/notes/` (+ `/notes/<slug>/`), `/resume/`, `/contact/`, and `404`. Header navigation comes from `src/data/site.ts`: Work, Evidence, Labs, About, Notes, Résumé (shown because `resumePath` is now `/resume.pdf`, #66), Contact.
 
 ## What changed on 2026-10-21
 
-- **GitHub Pages deployment** (#63, `b264565`, RM-2264). New `.github/workflows/deploy.yml` validates, builds, and publishes `dist` to GitHub Pages on pushes to `main`; `public/CNAME` pins `raulcardenasmontoya.dev`. See [Getting Started: deployment](Getting-Started#deployment-github-pages).
-- **Canonical domain is `raulcardenasmontoya.dev`** (#65, `4f86fad`, RM-2265). `astro.config.mjs` `site` changed from `https://shipoftheseus.dev`, so canonical tags and `og:url` use the new domain; a test asserts it.
+- **GitHub Pages deployment** (#63, `b264565`, RM-2264). New `.github/workflows/deploy.yml` validates, builds, and publishes `dist` to GitHub Pages on pushes to `main`; `public/CNAME` pins the custom domain. See [Getting Started: deployment](Getting-Started#deployment-github-pages).
+- **Canonical domain is `raulcardenasmontoya.me`** (#69, `8cbf420`, RM-2264). #65 (`4f86fad`) had first moved `site` from `https://shipoftheseus.dev` to `.dev`, but `.dev` is unregistered, so #69 switched `public/CNAME`, `astro.config.mjs` `site`, the robots.txt `Sitemap:` line, the social card, the docs, and the contract test to `.me`. The repository name is unchanged.
+- **Sitemap and social card** (#64, `59e3be0`, RM-2270). `@astrojs/sitemap` is now an integration, `public/robots.txt` has a `Sitemap: https://raulcardenasmontoya.me/sitemap-index.xml` line, and `scripts/build-social-card.mjs` regenerates the 1200x630 `public/assets/social-card.png`. See [Architecture: metadata](Architecture#metadata-sitemap-and-social-card).
+- **Identity and contact** (#66, `78388a0`, RM-2266). `src/data/site.ts` now sets title **AI Engineer**, a public `email`, `resumePath: '/resume.pdf'` (with `public/resume.pdf` checked in), and X, crates.io, Cursor, Instagram, and Threads profile links shown on `/contact/`. Page titles are name-first, and `BaseLayout.astro` emits a schema.org `Person` JSON-LD block.
 
 ## What changed on 2026-10-16
 
@@ -24,4 +26,4 @@ Personal website for **raulcardenasmontoya.dev** (repo `rmems/raulcardenasmontoy
 - **New lab, `/labs/plasticity/`** (#50, RM-1654). A live Rust/WASM reward-modulated learning session: `limbic-critic` maps Reward/Penalty clicks to neuromodulators and `plasticity-lab` steps a two-neuron `neuromod` network with reward-modulated STDP. See [Architecture: reward-modulated learning](Architecture#labs-reward-modulated-learning-labsplasticity).
 - **Performance budgets and adaptive quality** (#49, RM-1646). `docs/architecture/performance-budgets.md` sets simulation and rendering budgets, and `src/runtime/adaptive-quality.ts` lowers presentation work (never the simulation) under frame-time pressure. The homepage demo also has a closed-by-default live telemetry panel. See [Architecture: live telemetry panel](Architecture#live-telemetry-panel) and [Architecture: performance budgets](Architecture#performance-budgets-and-adaptive-quality).
 
-_Last refreshed by Wiki Keeper (Grok Bot) against `main` @ `4f86fad` (2026-10-21)._
+_Last refreshed by Wiki Keeper (Grok Bot) against `main` @ `8cbf420` (2026-10-21)._
