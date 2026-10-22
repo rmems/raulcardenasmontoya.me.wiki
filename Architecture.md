@@ -1,6 +1,6 @@
 # Architecture
 
-Written from the code at `main` @ `300a53a` (updated 2026-10-16 for #49, #50, the homepage hero #51, and the pointer fix #52; toolchain facts updated 2026-10-21 for #62 @ `5c241df`; deploy, domain, and metadata updated 2026-10-21 through #69 @ `8cbf420`; hero, navigation, and repo rename updated 2026-10-21 through `501bc6f`). The authoritative design records live in the repo: `docs/architecture/browser-runtime.md` (ADR-0001), `docs/architecture/native-evidence.md` (ADR-0002), and `docs/architecture/performance-budgets.md`.
+Written from the code at `main` @ `300a53a` (updated 2026-10-16 for #49, #50, the homepage hero #51, and the pointer fix #52; toolchain facts updated 2026-10-21 for #62 @ `5c241df`; deploy, domain, and metadata updated 2026-10-21 through #69 @ `8cbf420`; hero, navigation, and repo rename updated 2026-10-21 through `501bc6f`; `/artifacts/` added 2026-10-21 for #86 @ `652537d`). The authoritative design records live in the repo: `docs/architecture/browser-runtime.md` (ADR-0001), `docs/architecture/native-evidence.md` (ADR-0002), and `docs/architecture/performance-budgets.md`.
 
 ## Shape of the site
 
@@ -13,6 +13,7 @@ Written from the code at `main` @ `300a53a` (updated 2026-10-16 for #49, #50, th
 | Pages / layout / components / styles | `src/pages/`, `src/layouts/BaseLayout.astro`, `src/components/`, `src/styles/` |
 | Site data | `src/data/site.ts`, `src/data/projects.ts`, `src/data/labs.ts` |
 | Live demo runtime | `src/runtime/` |
+| Published artifacts (`/artifacts/`) | `src/artifacts/`, `src/data/artifacts/`, `scripts/build-hf-snapshot.mjs` |
 | Native evidence ingest | `src/native-evidence/` |
 | Protocol viewer | `src/protocol/` |
 | Rust/WASM adapter | `crates/neuromorphic-adapter/src/{lib,encoder,kinetic,nir,protocol,plasticity}.rs` |
@@ -154,6 +155,28 @@ Linked from `/evidence/`. `src/protocol.rs` (feature `protocol`) exposes `inspec
 `src/layouts/BaseLayout.astro` builds every page head from `src/data/site.ts` (#66, `78388a0`). Titles are name-first (`Raul Cardenas Montoya — AI Engineer · <page>`), the meta, Open Graph, and Twitter descriptions are prefixed with the name and title when a page's description doesn't already start with the name, and a schema.org `Person` JSON-LD block carries `name`, `jobTitle`, `url`, `description`, `sameAs` (every link in `site.social`), and `email` when set. Canonical and `og:url` come from `Astro.site`.
 
 `@astrojs/sitemap` writes `sitemap-index.xml` at build time, and `public/robots.txt` points to it (#64, `59e3be0`). `og:image` is `public/assets/social-card.png` (1200x630), which `node scripts/build-social-card.mjs` regenerates from `public/assets/raul-cardenas-montoya.jpg` over `scripts/assets/social-card-backdrop.png`. `test/site-contract.test.mjs` asserts the sitemap wiring, the robots line, the card dimensions, and the domain.
+
+## Published artifacts (`/artifacts/`)
+
+Added in #86 (`652537d`, RM-2269). `src/pages/artifacts.astro` has two sections, and `CONTENT.md` keeps the publishing rules.
+
+```mermaid
+flowchart LR
+  B["astro build"] --> L["loadHfArtifacts()<br/>src/artifacts/hf.ts"]
+  L -->|"SKIP_HF_FETCH unset"| F["fetchHfSnapshot()<br/>hf-source.mjs<br/>public HF API, no token"]
+  F -->|"ok"| T["toArtifacts(…, 'live')"]
+  F -->|"any failure"| S["hf-snapshot.json<br/>(committed, dated)"]
+  L -->|"SKIP_HF_FETCH=1"| S
+  S --> T2["toArtifacts(…, 'snapshot', reason)"]
+  T --> P["artifacts.astro"]
+  T2 --> P
+  U["upstream-prs.json"] --> P
+```
+
+- **Hugging Face datasets and models.** `fetchHfSnapshot` (`src/artifacts/hf-source.mjs`, owner `rmems`) lists datasets and models through `https://huggingface.co/api/...?author=rmems&limit=1000`, then reads each repo's file list and, for datasets, the card's `README.md`, eight at a time. Any failure throws, so the page falls back to the committed snapshot as a whole instead of mixing live and stale rows; a paginated listing is refused rather than silently truncated, and a dataset with no card counts as having no status. The page says which source it used and, for the snapshot, whether the fetch was skipped or the API was unreachable. `node scripts/build-hf-snapshot.mjs` refreshes the snapshot (written atomically through a `.tmp` file).
+- **Status labels come only from the card text.** `classifyCardStatus` looks for research-only, personal research, raw/uncurated, and not-training-data wording and maps it through `STATUS_LABELS`; nothing is inferred from anywhere else. `listableRepos` drops repos with only card/attribute files (`README.md`, `.gitattributes`, `.gitignore`) and anything in `EXCLUDED_DATASETS` (today `rmems/agent-honest-stop-episodes`, card only).
+- **Upstream contributions.** `src/data/artifacts/upstream-prs.json` (`verifiedAt` 2026-10-21) lists five PRs the GitHub API reports as merged, with additions, deletions, and changed files: three in `Halloweedev/usagepal` (#67, #56, #48) and two in `griffinwork40/agent-afk` (#1242, #1019). Package registrations (JuliaRegistries/General) are never listed as contributions.
+- **Nav and tests.** `src/data/site.ts` adds an always-visible Artifacts entry between Labs and About. `test/artifacts.test.mjs` covers the classifier, the listing filter, the snapshot fallback, and the PR data.
 
 ## Native evidence (`/evidence/`)
 
