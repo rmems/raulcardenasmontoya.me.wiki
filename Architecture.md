@@ -1,6 +1,6 @@
 # Architecture
 
-Written from the code at `main` @ `300a53a` (updated 2026-10-16 for #49, #50, the homepage hero #51, and the pointer fix #52; toolchain facts updated 2026-10-21 for #62 @ `5c241df`; deploy, domain, and metadata updated 2026-10-21 through #69 @ `8cbf420`). The authoritative design records live in the repo: `docs/architecture/browser-runtime.md` (ADR-0001), `docs/architecture/native-evidence.md` (ADR-0002), and `docs/architecture/performance-budgets.md`.
+Written from the code at `main` @ `300a53a` (updated 2026-10-16 for #49, #50, the homepage hero #51, and the pointer fix #52; toolchain facts updated 2026-10-21 for #62 @ `5c241df`; deploy, domain, and metadata updated 2026-10-21 through #69 @ `8cbf420`; hero, navigation, and repo rename updated 2026-10-21 through `501bc6f`). The authoritative design records live in the repo: `docs/architecture/browser-runtime.md` (ADR-0001), `docs/architecture/native-evidence.md` (ADR-0002), and `docs/architecture/performance-budgets.md`.
 
 ## Shape of the site
 
@@ -95,6 +95,8 @@ It is presentation only. The 50 ms tick, input packets, WASM session, and spike-
 ## Homepage hero (#51)
 
 Landed in `9249bc6` (#51, GitHub #13 / RM-1649). The live demo island is now the homepage hero. `src/pages/index.astro` keeps the copy (headline, introduction, calls to action) and passes it through the slots of `src/components/NeuromorphicDemo.astro`, which renders the island root, the mesh on a square plate beside the copy (`<figure class="hero-mesh" data-demo-viewport>`), and, below the first screen, a short explanation and the telemetry panel. The runtime underneath is unchanged: contract 5, the worker path, the `live-wasm` spike-event buffer, and adaptive quality. Layout lives in `src/styles/hero.css` (copy beside the plate on desktop, stacked at 900 px and 680 px; text never sits over the mesh).
+
+Since #82 (`e1559e9`), the hero copy is written from résumé facts: the eyebrow names Raul Cardenas Montoya, AI Engineer, the headline is about infrastructure for agentic systems, synthetic data, and model evaluation, the call-to-action buttons go to the résumé PDF, email, GitHub, and `/work/`, and the side index lists proof points (published crates, Hugging Face datasets, merged outside PRs) linked to crates.io and Hugging Face. `NeuromorphicDemo.astro` adds a plain-language `demo-caption` under the mesh.
 
 - **Static first, same network.** At build time the island draws the audited browser topology as plain SVG. `src/runtime/topology-layout.ts` holds the rules the three.js renderer also uses (ring layout, `CAMERA_EXTENT`, 16 px node markers, edge colours), so the first live frame lands on the drawing it replaces. No WASM runs at build time and the drawing has no membrane state or spikes. `test/hero-live-mesh.test.mjs` checks the drawing against the committed homepage package and `THREE.Color`.
 - **Viewport gating.** `enhance-demo.ts` now observes the island's `[data-demo-viewport]` targets (the mesh figure and the telemetry panel) instead of the whole island, and runs while either is on screen; islands without targets fall back to the root. `test/offscreen-pause.test.mjs` covers it.

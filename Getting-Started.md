@@ -59,9 +59,9 @@ Never hand-edit these; the drift checks fail if they don't match the generators.
 
 ## Editing content
 
-- Site identity (title **AI Engineer**), profile links (GitHub, LinkedIn, Hugging Face, X, crates.io, Cursor, Instagram, Threads), public `email`, and `resumePath` (`/resume.pdf`): `src/data/site.ts` (#66)
+- Site identity (title **AI Engineer**), profile links (GitHub, LinkedIn, Hugging Face, X, crates.io; #82 dropped Cursor, Instagram, and Threads), public `email`, and `resumePath` (`/resume.pdf`): `src/data/site.ts` (#66)
 - Social card: edit and rerun `node scripts/build-social-card.mjs` (#64)
-- Project cards and `/work/` briefs: `src/data/projects.ts`
+- `/work/` briefs: `src/data/projects.ts` (`/projects/` redirects to `/work/` since #82)
 - Labs index entries: `src/data/labs.ts`
 - Markdown notes: `src/content/notes/` (collection defined in `src/content.config.ts`)
 - Recorded CUDA/FPGA evidence: `src/content/native-evidence/` (currently empty apart from its README)
