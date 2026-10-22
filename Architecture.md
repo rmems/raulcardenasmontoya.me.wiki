@@ -161,8 +161,8 @@ Linked from `/evidence/`. `src/protocol.rs` (feature `protocol`) exposes `inspec
 
 `.github/workflows/quality.yml` (**Quality**, on pull requests, pushes to `main`, and manual dispatch):
 
-1. `validate` — Rust 1.99.0 + `wasm32-unknown-unknown`, Node 22.12.0, locked adapter fmt/clippy/test/wasm32 check, browser dependency policy, `wasm-bindgen-cli 0.2.126`, stable Chrome, `npm ci --ignore-scripts`, then `npm run validate`.
-2. `coverage report and uploads` — after a green `validate` (same-repo PRs and pushes only): `cargo llvm-cov --all-targets --all-features --locked` → `coverage/rust.lcov`, `npm run test:coverage` → `coverage/lcov.info`, artifact `coverage-lcov`, then Codecov and Qlty uploads (token or OIDC).
+1. `validate` — Rust 1.99.0 + `wasm32-unknown-unknown`, Node 22.12.0, locked adapter fmt/clippy/test/wasm32 check, browser dependency policy, prebuilt `wasm-bindgen` 0.2.126 via the pinned `taiki-e/install-action` (#70, `8e343f3`, RM-2278; it was `cargo install wasm-bindgen-cli` before), stable Chrome, `npm ci --ignore-scripts`, then `npm run validate`.
+2. `coverage report and uploads` — runs in parallel with `validate` and no longer waits for it (#70), on same-repo PRs and pushes only: `cargo llvm-cov --all-targets --all-features --locked` → `coverage/rust.lcov`, `npm run test:coverage` → `coverage/lcov.info`, artifact `coverage-lcov`, then Codecov and Qlty uploads (token or OIDC). Uploads can therefore exist for a commit whose `validate` failed; `docs/coverage-and-quality.md` says to treat a red `validate` as the merge blocker.
 
 `.github/workflows/deploy.yml` (**Deploy**, #63 `b264565`, on pushes to `main` and manual dispatch; deploys only from `main`): the `build` job repeats the Quality toolchain and `npm run validate`, runs `npm run build`, and uploads `dist` as the Pages artifact; the `deploy` job publishes it with `actions/deploy-pages` to the `github-pages` environment. `public/CNAME` pins `raulcardenasmontoya.me`.
 

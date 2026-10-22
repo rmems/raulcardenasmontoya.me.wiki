@@ -1,6 +1,6 @@
 # Getting Started
 
-How to run the portfolio locally. Everything below is taken from the repo's `README.md`, `AGENTS.md`, `package.json`, and `.github/workflows/quality.yml` at `main` @ `300a53a` (toolchain updated for #62 @ `5c241df`).
+How to run the portfolio locally. Everything below is taken from the repo's `README.md`, `AGENTS.md`, `package.json`, and `.github/workflows/quality.yml` at `main` @ `300a53a` (toolchain updated for #62 @ `5c241df`; CI job layout updated for #70 @ `8e343f3`).
 
 ## Requirements
 
@@ -48,7 +48,7 @@ WASM_BINDGEN_BIN="$(command -v wasm-bindgen)" BROWSER_BIN="$(command -v google-c
 
 Both variables must be absolute executable paths. Install the bindgen CLI with `cargo install wasm-bindgen-cli --version 0.2.126 --locked`.
 
-Pull requests and pushes to `main` run the **Quality** workflow (`.github/workflows/quality.yml`), which provisions the same toolchain and runs `npm run validate`, followed by a `coverage report and uploads` job (Codecov + Qlty; see `docs/coverage-and-quality.md`). Pushes to `main` also run the **Deploy** workflow (see below).
+Pull requests and pushes to `main` run the **Quality** workflow (`.github/workflows/quality.yml`), which provisions the same toolchain and runs `npm run validate`, with a `coverage report and uploads` job (Codecov + Qlty; see `docs/coverage-and-quality.md`) running in parallel on same-repo refs since #70 (`8e343f3`). In Quality, `wasm-bindgen` 0.2.126 now comes prebuilt from `taiki-e/install-action`; the Deploy workflow still uses `cargo install`. Pushes to `main` also run the **Deploy** workflow (see below).
 
 ## Regenerating generated assets
 
@@ -71,7 +71,7 @@ Never hand-edit these; the drift checks fail if they don't match the generators.
 
 ## Deployment (GitHub Pages)
 
-Since #63 (`b264565`, RM-2264), `.github/workflows/deploy.yml` runs on every push to `main` (and on manual dispatch, which deploys only from `main`). Its `build` job provisions the same toolchain as Quality (Rust 1.99.0 with `wasm32-unknown-unknown`, Node 22.12.0, `wasm-bindgen-cli` 0.2.126, stable Chrome), runs `npm ci --ignore-scripts`, `npm run validate`, and `npm run build`, then uploads `dist` with `actions/upload-pages-artifact`. The `deploy` job publishes it with `actions/deploy-pages` (`pages: write`, `id-token: write`, `github-pages` environment; concurrency group `pages`). `npm run build` alone needs only Node 20.19+ or 22.12+, because the browser WASM packages are committed under `public/wasm/`.
+Since #63 (`b264565`, RM-2264), `.github/workflows/deploy.yml` runs on every push to `main` (and on manual dispatch, which deploys only from `main`). Its `build` job provisions the same toolchain as Quality (Rust 1.99.0 with `wasm32-unknown-unknown`, Node 22.12.0, `wasm-bindgen-cli` 0.2.126 via `cargo install`, stable Chrome), runs `npm ci --ignore-scripts`, `npm run validate`, and `npm run build`, then uploads `dist` with `actions/upload-pages-artifact`. The `deploy` job publishes it with `actions/deploy-pages` (`pages: write`, `id-token: write`, `github-pages` environment; concurrency group `pages`). `npm run build` alone needs only Node 20.19+ or 22.12+, because the browser WASM packages are committed under `public/wasm/`.
 
 `public/CNAME` contains `raulcardenasmontoya.me`, and since #69 (`8cbf420`) `astro.config.mjs` sets `site: 'https://raulcardenasmontoya.me'` (#65 had briefly used the unregistered `.dev`). One-time repository settings (from `README.md`): Settings → Pages → Source **GitHub Actions**; Custom domain `raulcardenasmontoya.me` (saving it there is required, since `public/CNAME` alone does not set it for Actions publishing); turn on **Enforce HTTPS** once DNS resolves and the certificate is issued.
 
