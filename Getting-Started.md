@@ -63,7 +63,7 @@ Never hand-edit these; the drift checks fail if they don't match the generators.
 - Social card: edit and rerun `node scripts/build-social-card.mjs` (#64)
 - `/work/` briefs: `src/data/projects.ts` (`/projects/` redirects to `/work/` since #82)
 - Labs index entries: `src/data/labs.ts`
-- Markdown notes: `src/content/notes/` (collection defined in `src/content.config.ts`)
+- Markdown notes: `src/content/notes/` (collection defined in `src/content.config.ts`; `draft` defaults to true, and three notes have been published since #98)
 - `/artifacts/` data: rerun `node scripts/build-hf-snapshot.mjs` to refresh the Hugging Face snapshot (set `SKIP_HF_FETCH=1` to build from the snapshot offline), and add upstream PRs to `src/data/artifacts/upstream-prs.json` only after re-verifying they are merged (#86)
 - Recorded CUDA/FPGA evidence: `src/content/native-evidence/` (currently empty apart from its README)
 - Publishing notes and domain policy: `CONTENT.md`
