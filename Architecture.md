@@ -38,15 +38,18 @@ The crate composes pinned upstream crates and must not reimplement them (`Cargo.
 
 ### `WasmAdapter` contract
 
-`WasmAdapter.init(seed, config)` accepts exactly `[3]`, `[4]`, `[4, mode]`, `[5]`, or `[5, mode]` and rejects anything else (`src/lib.rs`):
+`WasmAdapter.init(seed, config)` accepts exactly `[3]`, `[4]`, `[4, mode]`, `[5]`, `[5, mode]`, `[6]`, or `[6, mode]` and rejects anything else (`src/lib.rs`):
 
 - `[3]` — legacy delta-only contract (seed-9 golden `tests/fixtures/seed9-trace.json`).
 - `[4]` / `[4, mode]` — selectable `axon-encoder` mode: `0 = delta`, `1 = temporal` (default), `2 = rate`. Modes `3` (population) and `4` (predictive) are recognized but rejected.
 - `[5]` / `[5, mode]` — the interactive pipeline: each `input` is one `[x, y, pressure]` packet; `src/kinetic.rs` extracts 16 clamped `[0, 1]` features with `kinetic-signals` and hands them to the selected encoder. Snapshots also expose `encoder_features`. Golden: `tests/fixtures/kinetic-seed9-trace.json`.
+- `[6]` / `[6, mode]` — contract 5 with the topology projection sent once ([#100](https://github.com/rmems/raulcardenasmontoya.me/pull/100), `a1d73ea`). `WasmAdapter.topology()` returns a `WasmTopology` handle with the same `topology_*` getters a snapshot has; on contract 6 `state()` leaves the twelve topology arrays empty and keeps `topology_digest`. Input, encoding, dynamics, and exported neuron state are byte-identical to contract 5: `tests/trace_fixture.rs` replays the contract-5 golden under contract 6 and `tests/adapter_contract.rs` compares the two contracts step by step. The projection is 2,056 of a contract-5 snapshot's 2,184 to 2,248 bytes (91%); a contract-6 per-step snapshot carries 128 to 192 bytes (`docs/architecture/performance-budgets.md`).
 
 `input(sequence, Float32Array)` needs finite samples and a strictly increasing `bigint` sequence; `step()` advances one fixed logical tick with a caller-seeded RNG and returns a snapshot of copied typed arrays (membrane potentials, spike neurons, the canonical topology projection with CSR `topology_outgoing_edge_offsets`, `topology_digest`, `protocol_wire_version`, encoder diagnostics); `dispose()` makes later calls fail closed. Every `u64` crosses the boundary as `bigint`.
 
-The homepage demo (worker and main-thread paths) uses contract 5 with the default mode.
+The homepage demo (worker and main-thread paths) uses contract 6 since [#100](https://github.com/rmems/raulcardenasmontoya.me/pull/100) (`LIVE_ADAPTER_OPTIONS` in `src/runtime/wasm-session.ts`); traces record `[6, mode]`. `initNeuromorphicAdapter` (`src/runtime/neuromorphic-adapter.ts`) reads the topology once at init, runs the structural, identity, and ordering checks that contracts 3 to 5 run per snapshot, keeps JS-owned copies, requires every snapshot to carry empty topology arrays and the same digest, and hands snapshots out with the shared arrays attached, so consumers still see one `NeuromorphicState` shape. The worker's `ready` reply carries the topology once; each step then transfers three buffers instead of fifteen and the main thread re-attaches its copy with `attachTopology`, which refuses a snapshot whose digest differs. Contracts 3 to 5 remain for their goldens.
+
+**Live encoder switch** ([#99](https://github.com/rmems/raulcardenasmontoya.me/pull/99), `2afb785`). The hero caption has a three-way `axon-encoder` radio group (delta, temporal, rate) in `NeuromorphicDemo.astro`. `DemoRuntime.setEncoderMode` (`src/runtime/demo-runtime.ts`) stores the choice: before a session exists the next init uses it; while a WASM session exists it is disposed and a new one starts with the same seed and `[contract, mode]` on the same worker or main-thread path. The renderer keeps its geometry (same topology digest), the spike-event buffer restarts on the step reset, each session records its own trace with its own config, and quick changes coalesce to the latest mode. A choice made during the first init is applied once that session exists, and a pause, hidden tab, or scroll-away during a restart is reconciled when the replacement arrives instead of failing closed (`test/encoder-switch.test.mjs`).
 
 ## Live demo pipeline (homepage)
 
@@ -57,13 +60,13 @@ flowchart LR
   P["Pointer / touch events<br/>(kinetic-telemetry.ts)"] -->|"[x, y, pressure] per tick"| S
   D["Scripted telemetry<br/>(demo-stimulus.ts)<br/>after 60 idle ticks"] --> S
   S["wasm-session.ts<br/>setInterval(DEMO_TICK_MS)"] -->|"init / input / step"| W["neuromorphic-worker.ts<br/>(or main-thread fallback)"]
-  W --> A["WasmAdapter (default package)<br/>contract 5"]
+  W --> A["WasmAdapter (default package)<br/>contract 6"]
   subgraph A2["crates/neuromorphic-adapter"]
     direction LR
     K["kinetic-signals<br/>16 features"] --> E["axon-encoder<br/>delta / temporal / rate"] --> M["synaptic-wiring<br/>mesh.propagate"] --> N["neuromod LIF<br/>step_with_rng"]
   end
   A --> K
-  N -->|"snapshot (transferred typed arrays)"| C["simulation-channel.ts"]
+  N -->|"snapshot (3 transferred buffers;<br/>topology sent once at ready)"| C["simulation-channel.ts"]
   C --> R["topology-renderer.ts<br/>Three.js / WebGL"]
   C --> X["spike-events.ts<br/>mapSpikesThroughTopology → ring buffer"]
   X -->|"edge pulses"| R
@@ -95,7 +98,7 @@ It is presentation only. The 50 ms tick, input packets, WASM session, and spike-
 
 ## Homepage hero (#51)
 
-Landed in `9249bc6` (#51, GitHub #13 / RM-1649). The live demo island is now the homepage hero. `src/pages/index.astro` keeps the copy (headline, introduction, calls to action) and passes it through the slots of `src/components/NeuromorphicDemo.astro`, which renders the island root, the mesh on a square plate beside the copy (`<figure class="hero-mesh" data-demo-viewport>`), and, below the first screen, a short explanation and the telemetry panel. The runtime underneath is unchanged: contract 5, the worker path, the `live-wasm` spike-event buffer, and adaptive quality. Layout lives in `src/styles/hero.css` (copy beside the plate on desktop, stacked at 900 px and 680 px; text never sits over the mesh).
+Landed in `9249bc6` (#51, GitHub #13 / RM-1649). The live demo island is now the homepage hero. `src/pages/index.astro` keeps the copy (headline, introduction, calls to action) and passes it through the slots of `src/components/NeuromorphicDemo.astro`, which renders the island root, the mesh on a square plate beside the copy (`<figure class="hero-mesh" data-demo-viewport>`), and, below the first screen, a short explanation and the telemetry panel. The runtime underneath was unchanged at #51: contract 5 (contract 6 since #100), the worker path, the `live-wasm` spike-event buffer, and adaptive quality. Layout lives in `src/styles/hero.css` (copy beside the plate on desktop, stacked at 900 px and 680 px; text never sits over the mesh).
 
 Since #82 (`e1559e9`), the hero copy is written from résumé facts: the eyebrow names Raul Cardenas Montoya, AI Engineer, the headline is about infrastructure for agentic systems, synthetic data, and model evaluation, the call-to-action buttons go to the résumé PDF, email, GitHub, and `/work/`, and `NeuromorphicDemo.astro` adds a plain-language `demo-caption` under the mesh. Since #96 (`48dc8d5`) the hero caps its heading, top-aligns its columns, and ends with a `hero-stats` row of three proof points (published Rust crates linked to crates.io, Hugging Face datasets linked to Hugging Face, merged upstream pull requests linked to `/artifacts/#upstream`), each showing its "as of" or "verified" date. Every number comes from `loadSiteCounts()` in `src/artifacts/counts.ts`, never from typed copy (see [Published artifacts](#published-artifacts-artifacts)).
 
@@ -117,6 +120,8 @@ Since #82 (`e1559e9`), the hero copy is written from résumé facts: the eyebrow
 | `labs` | `nir`, `protocol`, `plasticity` | `public/wasm/neuromorphic-adapter-labs/` | `/labs/nir/` (`src/runtime/nir-inspection.ts`), `/protocol/` (`src/protocol/provenance.ts`), and `/labs/plasticity/` (`src/runtime/plasticity-lab.ts`) |
 
 `scripts/build-neuromorphic-web.mjs` builds every profile into its own cargo target dir (`target/`, `target/labs/`); `--check` rebuilds into a temp dir and fails on drift. `scripts/verify-browser-dependencies.mjs` enforces, per profile, that no native transport/IPC/HDF5/`-sys`/C-toolchain crate enters the wasm32 graph, that `nir-rs`, `plasticity-lab`, and `limbic-critic` are present only in `labs`, that `plasticity-lab` enables no features beyond `critic` and `wasm-js`, and that the `default` build enables no labs feature and has no direct `nir-rs`/`serde`/`serde_json`/`sha2`/`plasticity-lab`/`limbic-critic` dependency.
+
+**Release profile (#99).** The crate had no `[profile.release]` until [#99](https://github.com/rmems/raulcardenasmontoya.me/pull/99); it now sets `opt-level = 2`, `lto = "fat"`, `codegen-units = 1` (`crates/neuromorphic-adapter/Cargo.toml`). The size matrix in `performance-budgets.md` section 11 found that `"s"` and `"z"` make the homepage package larger and `panic = "abort"` changes nothing on `wasm32-unknown-unknown`. Measured there, the homepage `.wasm` drops from 68,253 to 64,522 B gzip and the labs `.wasm` from 265,992 to 248,638 B gzip; both committed packages were regenerated.
 
 ## Labs: NIR network inspection (`/labs/nir/`)
 

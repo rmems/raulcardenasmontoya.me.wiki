@@ -35,7 +35,7 @@ Open the local URL Astro prints (normally `http://localhost:4321`).
 | `npm run build:wasm-web` | rebuild **both** committed browser packages (`default` and `labs` profiles from `scripts/wasm-profiles.mjs`) |
 | `npm run test:wasm-web-pkg` | rebuild both profiles into a temp dir and fail on drift (`build-neuromorphic-web.mjs --check`) |
 | `npm run perf:stages` | release build of the adapter's `stage_bench` example: native per-stage and synthetic-scaling timings (manual, machine-dependent, never in CI) |
-| `npm run perf:boundary` | `scripts/perf/measure-node.mjs`: WASM to JS snapshot-transfer timing in Node against the committed package (manual) |
+| `npm run perf:boundary` | `scripts/perf/measure-node.mjs`: WASM to JS snapshot-transfer timing in Node against the committed package; `--contract` selects 6 (default, the live contract) or 5 to compare, and the report includes bytes per snapshot (#100) (manual) |
 | `npm run perf:browser` | `scripts/perf/measure-browser.mjs`: live-page, boundary, and render-stress measurements in Chrome (manual) |
 | `npm run test:layout` | `scripts/verify-layout.mjs`: serves `dist/` and loads every built page in headless Chrome at 320–1024 px with 100% and 200% text; fails on horizontal scroll or if the homepage requests the labs WASM package (needs a build and `BROWSER_BIN`) |
 | `npm run validate` | full gate: `test`, `lint`, `typecheck`, `build`, `validate:rust`, `test:wasm-adapter`, `test:wasm-web-pkg`, `test:wasm-browser`, `test:layout` |
