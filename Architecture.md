@@ -1,6 +1,6 @@
 # Architecture
 
-Written from the code at `main` @ `300a53a` (updated 2026-10-16 for #49, #50, the homepage hero #51, and the pointer fix #52; toolchain facts updated 2026-10-21 for #62 @ `5c241df`; deploy, domain, and metadata updated 2026-10-21 through #69 @ `8cbf420`; hero, navigation, and repo rename updated 2026-10-21 through `501bc6f`; `/artifacts/` added 2026-10-21 for #86 @ `652537d`; fonts, dark scheme, lab previews, notes, and contract-6 wording updated 2026-10-25 through #102 @ `5cabd5f`). The authoritative design records live in the repo: `docs/architecture/browser-runtime.md` (ADR-0001), `docs/architecture/native-evidence.md` (ADR-0002), and `docs/architecture/performance-budgets.md`.
+Written from the code at `main` @ `300a53a` (updated 2026-10-16 for #49, #50, the homepage hero #51, and the pointer fix #52; toolchain facts updated 2026-10-21 for #62 @ `5c241df`; deploy, domain, and metadata updated 2026-10-21 through #69 @ `8cbf420`; hero, navigation, and repo rename updated 2026-10-21 through `501bc6f`; `/artifacts/` added 2026-10-21 for #86 @ `652537d`; fonts, dark scheme, lab previews, notes, and contract-6 wording updated 2026-10-25 through #102 @ `5cabd5f`; brand mark, icons, and JSON-LD image updated 2026-10-25 for #111 @ `77037fd`). The authoritative design records live in the repo: `docs/architecture/browser-runtime.md` (ADR-0001), `docs/architecture/native-evidence.md` (ADR-0002), and `docs/architecture/performance-budgets.md`.
 
 ## Shape of the site
 
@@ -157,9 +157,27 @@ Linked from `/evidence/`. `src/protocol.rs` (feature `protocol`) exposes `inspec
 
 ## Metadata, sitemap, and social card
 
-`src/layouts/BaseLayout.astro` builds every page head from `src/data/site.ts` (#66, `78388a0`). Titles are name-first (`Raul Cardenas Montoya — AI Engineer · <page>`), the meta, Open Graph, and Twitter descriptions are prefixed with the name and title when a page's description doesn't already start with the name, and a schema.org `Person` JSON-LD block carries `name`, `jobTitle`, `url`, `description`, `sameAs` (every link in `site.social`), and `email` when set. Canonical and `og:url` come from `Astro.site`.
+`src/layouts/BaseLayout.astro` builds every page head from `src/data/site.ts` (#66, `78388a0`). Titles are name-first (`Raul Cardenas Montoya — AI Engineer · <page>`), the meta, Open Graph, and Twitter descriptions are prefixed with the name and title when a page's description doesn't already start with the name, and a schema.org `Person` JSON-LD block carries `name`, `jobTitle`, `url`, `image` (`/assets/raul-cardenas-montoya-512.jpg`, since #111), `description`, `sameAs` (every link in `site.social`), and `email` when set. The head links `/favicon.svg`, a 32 px `/favicon-32.png` fallback, and `/apple-touch-icon.png` (#111). Canonical and `og:url` come from `Astro.site`.
 
-`@astrojs/sitemap` writes `sitemap-index.xml` at build time, and `public/robots.txt` points to it (#64, `59e3be0`). `og:image` is `public/assets/social-card.png` (1200x630), which `node scripts/build-social-card.mjs` regenerates from `public/assets/raul-cardenas-montoya.jpg` over `scripts/assets/social-card-backdrop.png`. `test/site-contract.test.mjs` asserts the sitemap wiring, the robots line, the card dimensions, and the domain.
+`@astrojs/sitemap` writes `sitemap-index.xml` at build time, and `public/robots.txt` points to it (#64, `59e3be0`). `og:image` is `public/assets/social-card.png` (1200x630), which `node scripts/build-social-card.mjs` regenerates from `public/assets/raul-cardenas-montoya.jpg` over `scripts/assets/social-card-backdrop.png`, with the brand mark composited on the photo's top-right edge since #111. `test/site-contract.test.mjs` asserts the sitemap wiring, the robots line, the card dimensions, and the domain.
+
+**Brand mark** ([#111](https://github.com/rmems/raulcardenasmontoya.me/pull/111), `77037fd`). The mark is a LIF membrane trace drawn in a 64x64 viewBox (baseline y=48, dashed threshold y=29, spike peak y=10). `src/brand/mark-source.mjs` is its only source: `markShapes` and `markSvg` build the SVG, `MARK_LIGHT` and `MARK_DARK` hold the palettes (the same values as the light and dark tokens in `global.css`), `renderFavicon` emits the tile version with a `prefers-color-scheme` style embedded, and `renderRasterSource` gives a single-palette SVG for rasters (threshold line only at 96 px and up). `src/brand/render.mjs` rasterises with the `sharp` that astro installs (`BRAND_RASTERS`: `favicon-32.png` 32 px, `apple-touch-icon.png` 180 px; no palette quantisation, so renders are byte-stable). The header's `Monogram.astro` renders `markShapes` inline with `var(--ink)`, `var(--paper)`, and `var(--spike)`, so it follows the colour scheme without a second asset. `npm run build:brand` regenerates every export, and `test/brand.test.mjs` checks the SVG and PNG exports against fresh renders, the palettes against the tokens, that the header, icon links, JSON-LD image, and social card all use the one source, and that the line version draws no tile.
+
+```mermaid
+flowchart LR
+  src["src/brand/mark-source.mjs"] --> mono["Monogram.astro (header, inline SVG)"]
+  src --> render["src/brand/render.mjs"]
+  render --> bb["scripts/build-brand.mjs"]
+  src --> bb
+  bb --> fav["public/favicon.svg"]
+  bb --> f32["public/favicon-32.png"]
+  bb --> ati["public/apple-touch-icon.png"]
+  src --> sc["scripts/build-social-card.mjs"]
+  sc --> card["public/assets/social-card.png"]
+  test["test/brand.test.mjs"] -. drift check .-> fav
+  test -. drift check .-> f32
+  test -. drift check .-> ati
+```
 
 ## Published artifacts (`/artifacts/`)
 

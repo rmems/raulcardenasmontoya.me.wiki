@@ -33,6 +33,7 @@ Open the local URL Astro prints (normally `http://localhost:4321`).
 | `npm run test:wasm-adapter` | `scripts/verify-neuromorphic-wasm.mjs` (Node WASM smoke against the golden traces) |
 | `npm run test:wasm-browser` | `scripts/verify-neuromorphic-browser.mjs` (headless Chrome smoke) |
 | `npm run build:wasm-web` | rebuild **both** committed browser packages (`default` and `labs` profiles from `scripts/wasm-profiles.mjs`) |
+| `npm run build:brand` | regenerate `public/favicon.svg`, `public/favicon-32.png`, `public/apple-touch-icon.png`, and the social card from `src/brand/mark-source.mjs` (#111) |
 | `npm run test:wasm-web-pkg` | rebuild both profiles into a temp dir and fail on drift (`build-neuromorphic-web.mjs --check`) |
 | `npm run perf:stages` | release build of the adapter's `stage_bench` example: native per-stage and synthetic-scaling timings (manual, machine-dependent, never in CI) |
 | `npm run perf:boundary` | `scripts/perf/measure-node.mjs`: WASM to JS snapshot-transfer timing in Node against the committed package; `--contract` selects 6 (default, the live contract) or 5 to compare, and the report includes bytes per snapshot (#100) (manual) |
@@ -60,7 +61,7 @@ Never hand-edit these; the drift checks fail if they don't match the generators.
 ## Editing content
 
 - Site identity (title **AI Engineer**), profile links (GitHub, LinkedIn, Hugging Face, X, crates.io; #82 dropped Cursor, Instagram, and Threads), public `email`, and `resumePath` (`/resume.pdf`): `src/data/site.ts` (#66)
-- Social card: edit and rerun `node scripts/build-social-card.mjs` (#64)
+- Brand mark, favicons, Apple touch icon, and social card: edit `src/brand/mark-source.mjs` (the only source of the mark) and run `npm run build:brand`; never hand-edit the exports, because `npm test` fails on drift (#111)
 - `/work/` briefs: `src/data/projects.ts` (`/projects/` redirects to `/work/` since #82)
 - Labs index entries: `src/data/labs.ts`
 - Markdown notes: `src/content/notes/` (collection defined in `src/content.config.ts`; `draft` defaults to true, and three notes have been published since #98)
