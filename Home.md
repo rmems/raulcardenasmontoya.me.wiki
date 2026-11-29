@@ -1,6 +1,8 @@
-![banner](images/banner.jpg)
-
 # raulcardenasmontoya.me — Wiki
+
+![An abstract live neural mesh over a portfolio-like paper layout, connected nodes with delicate moving pulse trails](assets/wiki-cover.png)
+
+*Wiki cover illustration by Codex (OpenAI).*
 
 Personal website for **raulcardenasmontoya.me** (repo `rmems/raulcardenasmontoya.me`, renamed on 2026-10-21 from `raulcardenasmontoya.dev`, which was itself formerly `shipoftheseus.dev`): a static Astro + TypeScript portfolio for AI/ML systems engineering (`package.json` name `raulcardenasmontoya.me`, version `0.1.0`, since `501bc6f`). It ships live, deterministic Rust/WASM neuromorphic demos backed by the in-repo crate `crates/neuromorphic-adapter`. It deploys to GitHub Pages at `raulcardenasmontoya.me` from `main` through the **Deploy** workflow (`.github/workflows/deploy.yml`, #63), and `astro.config.mjs` sets `site` to that canonical domain (#69). See [Getting Started: deployment](Getting-Started#deployment-github-pages).
 
