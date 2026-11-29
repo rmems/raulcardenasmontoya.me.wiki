@@ -260,3 +260,9 @@ flowchart LR
 ```
 
 Also in the repo: `.coderabbit.yaml`, `.qlty/qlty.toml`, `.github/codecov.yml`, `.sonarcloud.properties` (`sonar.exclusions=public/wasm/**`), `.c8rc.json`, `.cursor/environment.json`, and `.agents/setup` (orb bootstrap script).
+
+## Live hero telemetry and restart state
+
+The homepage hero readout derives its values from WASM simulation snapshots. The renderer consumes the snapshot stream; it does not advance the simulation. The runtime resets readout state when it detects a new run, such as an encoder or generation change, so a restarted run does not inherit the previous counters. Project listings now refer to the `peira` repository by its current name.
+
+[src/runtime/live-seams.ts](https://github.com/rmems/raulcardenasmontoya.me/blob/8bb5ebdfae5553e41c3df339bc78062a7f9de1d5/src/runtime/live-seams.ts) | [src/components/NeuromorphicDemo.astro](https://github.com/rmems/raulcardenasmontoya.me/blob/8bb5ebdfae5553e41c3df339bc78062a7f9de1d5/src/components/NeuromorphicDemo.astro) | [src/data/projects.ts](https://github.com/rmems/raulcardenasmontoya.me/blob/8bb5ebdfae5553e41c3df339bc78062a7f9de1d5/src/data/projects.ts)

@@ -55,3 +55,11 @@ Personal website for **raulcardenasmontoya.me** (repo `rmems/raulcardenasmontoya
 - **Performance budgets and adaptive quality** (#49, RM-1646). `docs/architecture/performance-budgets.md` sets simulation and rendering budgets, and `src/runtime/adaptive-quality.ts` lowers presentation work (never the simulation) under frame-time pressure. The homepage demo also has a closed-by-default live telemetry panel. See [Architecture: live telemetry panel](Architecture#live-telemetry-panel) and [Architecture: performance budgets](Architecture#performance-budgets-and-adaptive-quality).
 
 _Last refreshed by Wiki Keeper (Grok Bot) against `main` @ `307dade` (2026-10-25)._
+
+## Latest documentation refresh
+
+- [Live hero telemetry and restart state](Architecture#live-hero-telemetry-and-restart-state)
+- [Devin DeepWiki](https://app.devin.ai/org/your-organization-d33af45a/wiki/rmems/raulcardenasmontoya.me?branch=main)
+- [Repository revision reviewed](https://github.com/rmems/raulcardenasmontoya.me/tree/8bb5ebdfae5553e41c3df339bc78062a7f9de1d5)
+
+*Wiki updates by Codex (OpenAI).*
